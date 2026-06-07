@@ -411,7 +411,7 @@ document.addEventListener('DOMContentLoaded', () => {
       preloader.style.display = 'none';
     } else {
       const startTime = Date.now();
-      const minDisplayTime = 2500; // minimum display duration (2.5s)
+      const minDisplayTime = 2000; // minimum display duration (2.0s)
 
       const dismissPreloader = () => {
         const elapsedTime = Date.now() - startTime;
