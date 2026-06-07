@@ -401,4 +401,25 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
+  // --- 11. Preloader Dismissal ---
+  const preloader = document.getElementById('preloader');
+  if (preloader) {
+    const dismissPreloader = () => {
+      if (!preloader.classList.contains('fade-out')) {
+        preloader.classList.add('fade-out');
+        document.body.style.overflowY = '';
+      }
+    };
+
+    // Disable scrolling during load
+    document.body.style.overflowY = 'hidden';
+
+    // Dismiss when everything is fully loaded (images, fonts, stylesheets)
+    window.addEventListener('load', dismissPreloader);
+
+    // Fail-safe: dismiss after 3 seconds in case some resources are slow
+    setTimeout(dismissPreloader, 3000);
+  }
 });
+
