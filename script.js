@@ -405,34 +405,42 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- 11. Preloader Dismissal ---
   const preloader = document.getElementById('preloader');
   if (preloader) {
-    const startTime = Date.now();
-    const minDisplayTime = 1600; // minimum display duration (1.6s)
+    // Check if the preloader has already run in the current session
+    if (sessionStorage.getItem('preloader-shown') === 'true') {
+      preloader.classList.add('fade-out');
+      preloader.style.display = 'none';
+    } else {
+      const startTime = Date.now();
+      const minDisplayTime = 1600; // minimum display duration (1.6s)
 
-    const dismissPreloader = () => {
-      const elapsedTime = Date.now() - startTime;
-      const remainingTime = Math.max(0, minDisplayTime - elapsedTime);
+      const dismissPreloader = () => {
+        const elapsedTime = Date.now() - startTime;
+        const remainingTime = Math.max(0, minDisplayTime - elapsedTime);
 
+        setTimeout(() => {
+          if (!preloader.classList.contains('fade-out')) {
+            preloader.classList.add('fade-out');
+            document.body.style.overflowY = '';
+            sessionStorage.setItem('preloader-shown', 'true');
+          }
+        }, remainingTime);
+      };
+
+      // Disable scrolling during load
+      document.body.style.overflowY = 'hidden';
+
+      // Dismiss when everything is fully loaded (images, fonts, stylesheets)
+      window.addEventListener('load', dismissPreloader);
+
+      // Fail-safe: dismiss after 4 seconds in case some resources are slow
       setTimeout(() => {
         if (!preloader.classList.contains('fade-out')) {
           preloader.classList.add('fade-out');
           document.body.style.overflowY = '';
+          sessionStorage.setItem('preloader-shown', 'true');
         }
-      }, remainingTime);
-    };
-
-    // Disable scrolling during load
-    document.body.style.overflowY = 'hidden';
-
-    // Dismiss when everything is fully loaded (images, fonts, stylesheets)
-    window.addEventListener('load', dismissPreloader);
-
-    // Fail-safe: dismiss after 4 seconds in case some resources are slow
-    setTimeout(() => {
-      if (!preloader.classList.contains('fade-out')) {
-        preloader.classList.add('fade-out');
-        document.body.style.overflowY = '';
-      }
-    }, 4000);
+      }, 4000);
+    }
   }
 });
 
