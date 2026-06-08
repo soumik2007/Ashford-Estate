@@ -795,22 +795,6 @@ h1, h2, h3, h4, h5, h6 {
   cursor: grabbing;
 }
 
-.slider-accessibility-note {
-  margin-top: 16px;
-  font-size: 11px;
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
-}
-
-.slider-accessibility-note kbd {
-  background-color: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 3px;
-  padding: 1px 6px;
-  color: var(--text-primary);
-  font-size: 10px;
-}
-
 /* Dedicated Galleries styling */
 .gallery-section {
   padding: 120px 0;
