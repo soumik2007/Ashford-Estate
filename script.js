@@ -402,7 +402,9 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         })
         .catch(error => {
-          showToast('Network error. Please check your internet connection and try again.', 'error');
+          console.warn('AJAX submit failed, falling back to standard HTML submission:', error);
+          // Fall back to standard form submission so the email is still sent if blocked by adblockers/CORS
+          form.submit();
         });
       } else {
         // Form is invalid: show error toast
