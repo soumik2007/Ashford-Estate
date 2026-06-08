@@ -370,13 +370,22 @@ document.addEventListener('DOMContentLoaded', () => {
         // Form is valid: show submitting status
         showToast('Submitting your confidential brief...', 'success');
 
-        // Submit form data using fetch
-        fetch(form.action, {
+        // Convert FormData to a plain JavaScript object
+        const formData = new FormData(form);
+        const data = {};
+        formData.forEach((value, key) => {
+          data[key] = value;
+        });
+
+        // Submit form data using fetch to the FormSubmit AJAX endpoint
+        const ajaxUrl = form.action.replace('https://formsubmit.co/', 'https://formsubmit.co/ajax/');
+        fetch(ajaxUrl, {
           method: 'POST',
-          body: new FormData(form),
           headers: {
+            'Content-Type': 'application/json',
             'Accept': 'application/json'
-          }
+          },
+          body: JSON.stringify(data)
         })
         .then(response => {
           if (response.ok) {
