@@ -377,9 +377,8 @@ document.addEventListener('DOMContentLoaded', () => {
           data[key] = value;
         });
 
-        // Submit form data using fetch to the FormSubmit AJAX endpoint
-        const ajaxUrl = form.action.replace('https://formsubmit.co/', 'https://formsubmit.co/ajax/');
-        fetch(ajaxUrl, {
+        // Submit form data using fetch directly to the form's action endpoint
+        fetch(form.action, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
