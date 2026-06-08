@@ -667,6 +667,8 @@
             <p class="form-instruction">Please complete this confidential questionnaire. An Ashford consultant will contact you within 2 business hours.</p>
             
             <form id="enquiry-form" action="https://formsubmit.co/soumikde345@gmail.com" method="POST" novalidate>
+              <!-- Disable reCAPTCHA for seamless AJAX submissions -->
+              <input type="hidden" name="_captcha" value="false">
               <div class="form-group">
                 <label for="client-name">Full Name</label>
                 <input type="text" id="client-name" name="name" placeholder="Lord / Lady / Mr. / Ms. ..." autocomplete="name" required>
