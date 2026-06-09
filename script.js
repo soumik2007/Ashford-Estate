@@ -276,8 +276,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const prev = document.getElementById(prevId);
         if (prev) {
           const rect = prev.getBoundingClientRect();
-          // Trigger when user has scrolled past 75% of the preceding section
-          if (-rect.top > rect.height * 0.75) {
+          // Trigger when user has scrolled past 60% of the preceding section
+          if (-rect.top > rect.height * 0.60) {
             target.classList.add('active');
 
             // Force load all lazy images in the target section immediately
