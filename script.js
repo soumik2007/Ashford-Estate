@@ -147,8 +147,33 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  // --- 5. Broken Image Fallback Listener ---
+  // --- 5. Skeleton Loader Handler ---
+  const galleryImages = document.querySelectorAll('.gallery-image');
+  
+  galleryImages.forEach(img => {
+    const handleImageLoad = () => {
+      const skeletonContainer = img.closest('.skeleton');
+      if (skeletonContainer) {
+        skeletonContainer.classList.remove('skeleton');
+      }
+    };
+
+    // If image is already loaded (from cache)
+    if (img.complete && img.naturalWidth !== 0) {
+      handleImageLoad();
+    } else {
+      img.addEventListener('load', handleImageLoad);
+    }
+  });
+
+
+  // --- 6. Broken Image Fallback Listener ---
   const handleImageError = (img) => {
+    const parentContainer = img.closest('.skeleton') || img.parentElement;
+    if (parentContainer) {
+      parentContainer.classList.remove('skeleton');
+    }
+
     const fallback = document.createElement('div');
     fallback.className = 'image-fallback';
     const areaName = img.getAttribute('data-area') || 'Luxury Architecture';
@@ -164,7 +189,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const galleryImages = document.querySelectorAll('.gallery-image');
   galleryImages.forEach(img => {
     // If the image failed before the script registered
     if (img.complete && img.naturalWidth === 0) {
@@ -180,6 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- 7. Intersection Observer for Slide Reveal Animations ---
   const revealElements = document.querySelectorAll('.reveal');
   if (revealElements.length > 0) {
+    const isMobile = window.innerWidth <= 768;
     const revealObserver = new IntersectionObserver((entries, observer) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
@@ -188,8 +213,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     }, {
-      threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px'
+      threshold: isMobile ? 0.01 : 0.1,
+      rootMargin: isMobile ? '0px 0px 350px 0px' : '0px 0px -50px 0px'
     });
 
     revealElements.forEach(el => {
