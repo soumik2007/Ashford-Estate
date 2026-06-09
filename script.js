@@ -262,6 +262,39 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
+  // --- 7b. Fast Scroll-Reveal & Pre-loading for Gallery Sections ---
+  const handleRevealOnScroll = () => {
+    const reveals = [
+      { prevId: 'before-after', targetId: 'houses' },
+      { prevId: 'houses', targetId: 'interiors' },
+      { prevId: 'interiors', targetId: 'bedrooms' }
+    ];
+
+    reveals.forEach(({ prevId, targetId }) => {
+      const target = document.getElementById(targetId);
+      if (target && !target.classList.contains('active')) {
+        const prev = document.getElementById(prevId);
+        if (prev) {
+          const rect = prev.getBoundingClientRect();
+          // Trigger when user has scrolled past 75% of the preceding section
+          if (-rect.top > rect.height * 0.75) {
+            target.classList.add('active');
+
+            // Force load all lazy images in the target section immediately
+            const lazyImagesInSection = target.querySelectorAll('.gallery-image[data-src]');
+            lazyImagesInSection.forEach(img => {
+              img.src = img.dataset.src;
+              img.removeAttribute('data-src');
+            });
+          }
+        }
+      }
+    });
+  };
+  window.addEventListener('scroll', handleRevealOnScroll, { passive: true });
+  handleRevealOnScroll(); // Initial call to catch refresh position
+
+
   // --- 8. Intersection Observer for ScrollSpy ---
   const sections = document.querySelectorAll('section');
   if (sections.length > 0 && navLinks.length > 0) {
