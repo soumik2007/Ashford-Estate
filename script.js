@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     }, {
-      rootMargin: '0px 0px 800px 0px' // Load images when they are within 800px of the viewport
+      rootMargin: '0px 0px 1200px 0px' // Load images when they are within 1200px of the viewport
     });
 
     lazyImages.forEach(img => {
