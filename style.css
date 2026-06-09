@@ -1576,13 +1576,24 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Large Phones & Tablets (768px and down) */
 @media (max-width: 768px) {
+  /* Hero: shorter scroll distance on mobile for snappier feel */
   .hero-scroll-wrapper {
-    height: 150vh;
+    height: 130vh;
+  }
+
+  /* Reduced section padding throughout */
+  .vision-section,
+  .gallery-section {
+    padding: 80px 0;
+  }
+
+  .transformation-section {
+    padding: 80px 0;
   }
 
   .grid-2col {
     grid-template-columns: 1fr;
-    gap: 50px;
+    gap: 40px;
   }
   
   .vision-image-block {
@@ -1590,6 +1601,14 @@ h1, h2, h3, h4, h5, h6 {
     max-width: 500px;
     margin: 0 auto;
     width: 100%;
+    /* Prevent floating badge from clipping outside the viewport */
+    padding: 20px 24px;
+  }
+
+  /* Badge repositioned so it never clips the left viewport edge */
+  .floating-glass-badge {
+    left: 0;
+    bottom: 30px;
   }
   
   /* Grids -> 2 columns on tablet */
@@ -1604,12 +1623,14 @@ h1, h2, h3, h4, h5, h6 {
     margin-bottom: 40px;
   }
   
+  /* Cap height on landscape tablets so the slider isn't excessively tall */
   .before-after-container {
     aspect-ratio: 4 / 3;
+    max-height: 70vh;
   }
   
   .contact-bg-wrapper {
-    display: none; /* Hide background image on smaller devices for cleaner form visual */
+    display: none;
   }
   
   .contact-section {
@@ -1637,12 +1658,39 @@ h1, h2, h3, h4, h5, h6 {
     grid-column: span 2;
     margin-bottom: 20px;
   }
-  
 
+  /* Toast: position below the fixed mobile header, not at top: 32px */
+  .toast-container {
+    top: 80px;
+    right: 16px;
+    width: calc(100% - 32px);
+  }
+}
+
+/* Touch devices: always show collage descriptions (no hover available) */
+@media (hover: none) {
+  .collage-desc {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 /* Small Phones (480px and down) */
 @media (max-width: 480px) {
+  /* Further reduced padding on small phones */
+  .vision-section,
+  .gallery-section {
+    padding: 60px 0;
+  }
+
+  .transformation-section {
+    padding: 60px 0;
+  }
+
+  .contact-section {
+    padding: 60px 0;
+  }
+
   .hero-buttons {
     flex-direction: column;
     width: 100%;
@@ -1650,6 +1698,12 @@ h1, h2, h3, h4, h5, h6 {
   }
   .hero-buttons .btn {
     width: 100%;
+  }
+
+  /* Hero tagline: tighten letter spacing to prevent wrapping on narrow screens */
+  .hero-tagline {
+    letter-spacing: 0.12em;
+    font-size: 10px;
   }
   
   /* Grids -> 1 column on phone */
@@ -1663,6 +1717,16 @@ h1, h2, h3, h4, h5, h6 {
   
   .collage-card.span-large, .collage-card.span-wide {
     grid-column: span 1;
+  }
+
+  /* Vision stats: wrap to 2-up layout on very small screens */
+  .vision-stats {
+    flex-wrap: wrap;
+    gap: 20px 32px;
+  }
+
+  .stat-num {
+    font-size: 1.6rem;
   }
   
   .form-row {
@@ -1682,6 +1746,12 @@ h1, h2, h3, h4, h5, h6 {
     flex-direction: column;
     gap: 12px;
     text-align: center;
+  }
+
+  /* Before/After: use 1:1 ratio on very small screens, cap height */
+  .before-after-container {
+    aspect-ratio: 1 / 1;
+    max-height: 85vw;
   }
 }
 
