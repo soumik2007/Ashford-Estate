@@ -1338,9 +1338,9 @@ h1, h2, h3, h4, h5, h6 {
 /* Fade-in reveal animations */
 .reveal {
   opacity: 0;
-  transform: translateY(50px);
-  transition: opacity 1s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
-              transform 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transform: translateY(30px);
+  transition: opacity 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
+              transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 .reveal.active {
@@ -1576,11 +1576,9 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Large Phones & Tablets (768px and down) */
 @media (max-width: 768px) {
-  /* Reduce huge spacing between sections on smartphones to make transitions tighter */
-  .vision-section,
-  .transformation-section,
-  .gallery-section {
-    padding: 60px 0;
+  .reveal {
+    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+    transform: translateY(20px);
   }
 
   .hero-scroll-wrapper {
@@ -1621,7 +1619,7 @@ h1, h2, h3, h4, h5, h6 {
   
   .contact-section {
     background-color: var(--bg-secondary);
-    padding: 60px 0;
+    padding: 80px 0;
   }
   
   .contact-overlay {

@@ -147,28 +147,67 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  // --- 5. Skeleton Loader Handler ---
+  // --- 5. Skeleton Loader Handler & Custom Lazy Loading ---
   const galleryImages = document.querySelectorAll('.gallery-image');
   
   galleryImages.forEach(img => {
     const handleImageLoad = () => {
+      // Avoid removing skeleton if it's still the transparent SVG placeholder
+      const srcAttr = img.getAttribute('src');
+      if (srcAttr && srcAttr.startsWith('data:')) {
+        return;
+      }
       const skeletonContainer = img.closest('.skeleton');
       if (skeletonContainer) {
         skeletonContainer.classList.remove('skeleton');
       }
     };
 
-    // If image is already loaded (from cache)
-    if (img.complete && img.naturalWidth !== 0) {
+    // If image is already loaded (from cache) and is not a placeholder
+    const srcAttr = img.getAttribute('src');
+    if (img.complete && img.naturalWidth !== 0 && (!srcAttr || !srcAttr.startsWith('data:'))) {
       handleImageLoad();
     } else {
       img.addEventListener('load', handleImageLoad);
     }
   });
 
+  // Custom Intersection Observer for Lazy Loading Images (Optimized for Mobile)
+  const lazyImages = document.querySelectorAll('.gallery-image[data-src]');
+  if ('IntersectionObserver' in window) {
+    const lazyImageObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const img = entry.target;
+          img.src = img.dataset.src;
+          img.removeAttribute('data-src');
+          lazyImageObserver.unobserve(img);
+        }
+      });
+    }, {
+      rootMargin: '0px 0px 800px 0px' // Load images when they are within 800px of the viewport
+    });
+
+    lazyImages.forEach(img => {
+      lazyImageObserver.observe(img);
+    });
+  } else {
+    // Fallback for older browsers
+    lazyImages.forEach(img => {
+      img.src = img.dataset.src;
+      img.removeAttribute('data-src');
+    });
+  }
+
 
   // --- 6. Broken Image Fallback Listener ---
   const handleImageError = (img) => {
+    // Ignore error triggers on data-URI placeholders
+    const srcAttr = img.getAttribute('src');
+    if (srcAttr && srcAttr.startsWith('data:')) {
+      return;
+    }
+
     const parentContainer = img.closest('.skeleton') || img.parentElement;
     if (parentContainer) {
       parentContainer.classList.remove('skeleton');
@@ -191,7 +230,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   galleryImages.forEach(img => {
     // If the image failed before the script registered
-    if (img.complete && img.naturalWidth === 0) {
+    const srcAttr = img.getAttribute('src');
+    if (img.complete && img.naturalWidth === 0 && (!srcAttr || !srcAttr.startsWith('data:'))) {
       handleImageError(img);
     }
 
@@ -213,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }, {
       threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px'
+      rootMargin: '0px 0px 150px 0px'
     });
 
     revealElements.forEach(el => {
