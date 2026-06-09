@@ -1576,6 +1576,12 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Large Phones & Tablets (768px and down) */
 @media (max-width: 768px) {
+  .vision-section,
+  .transformation-section,
+  .gallery-section {
+    padding: 60px 0;
+  }
+
   .hero-scroll-wrapper {
     height: 150vh;
   }
