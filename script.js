@@ -147,72 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  // --- 5. Skeleton Loader Handler & Custom Lazy Loading ---
-  const galleryImages = document.querySelectorAll('.gallery-image');
-  
-  galleryImages.forEach(img => {
-    const handleImageLoad = () => {
-      // Avoid removing skeleton if it's still the transparent SVG placeholder
-      const srcAttr = img.getAttribute('src');
-      if (srcAttr && srcAttr.startsWith('data:')) {
-        return;
-      }
-      const skeletonContainer = img.closest('.skeleton');
-      if (skeletonContainer) {
-        skeletonContainer.classList.remove('skeleton');
-      }
-    };
-
-    // If image is already loaded (from cache) and is not a placeholder
-    const srcAttr = img.getAttribute('src');
-    if (img.complete && img.naturalWidth !== 0 && (!srcAttr || !srcAttr.startsWith('data:'))) {
-      handleImageLoad();
-    } else {
-      img.addEventListener('load', handleImageLoad);
-    }
-  });
-
-  // Custom Intersection Observer for Lazy Loading Images (Optimized for Mobile)
-  const lazyImages = document.querySelectorAll('.gallery-image[data-src]');
-  if ('IntersectionObserver' in window) {
-    const lazyImageObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const img = entry.target;
-          img.src = img.dataset.src;
-          img.removeAttribute('data-src');
-          lazyImageObserver.unobserve(img);
-        }
-      });
-    }, {
-      rootMargin: '0px 0px 1200px 0px' // Load images when they are within 1200px of the viewport
-    });
-
-    lazyImages.forEach(img => {
-      lazyImageObserver.observe(img);
-    });
-  } else {
-    // Fallback for older browsers
-    lazyImages.forEach(img => {
-      img.src = img.dataset.src;
-      img.removeAttribute('data-src');
-    });
-  }
-
-
-  // --- 6. Broken Image Fallback Listener ---
+  // --- 5. Broken Image Fallback Listener ---
   const handleImageError = (img) => {
-    // Ignore error triggers on data-URI placeholders
-    const srcAttr = img.getAttribute('src');
-    if (srcAttr && srcAttr.startsWith('data:')) {
-      return;
-    }
-
-    const parentContainer = img.closest('.skeleton') || img.parentElement;
-    if (parentContainer) {
-      parentContainer.classList.remove('skeleton');
-    }
-
     const fallback = document.createElement('div');
     fallback.className = 'image-fallback';
     const areaName = img.getAttribute('data-area') || 'Luxury Architecture';
@@ -230,8 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   galleryImages.forEach(img => {
     // If the image failed before the script registered
-    const srcAttr = img.getAttribute('src');
-    if (img.complete && img.naturalWidth === 0 && (!srcAttr || !srcAttr.startsWith('data:'))) {
+    if (img.complete && img.naturalWidth === 0) {
       handleImageError(img);
     }
 
@@ -253,46 +188,13 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }, {
       threshold: 0.1,
-      rootMargin: '0px 0px 150px 0px'
+      rootMargin: '0px 0px -50px 0px'
     });
 
     revealElements.forEach(el => {
       revealObserver.observe(el);
     });
   }
-
-
-  // --- 7b. Fast Scroll-Reveal & Pre-loading for Gallery Sections ---
-  const handleRevealOnScroll = () => {
-    const reveals = [
-      { prevId: 'before-after', targetId: 'houses' },
-      { prevId: 'houses', targetId: 'interiors' },
-      { prevId: 'interiors', targetId: 'bedrooms' }
-    ];
-
-    reveals.forEach(({ prevId, targetId }) => {
-      const target = document.getElementById(targetId);
-      if (target && !target.classList.contains('active')) {
-        const prev = document.getElementById(prevId);
-        if (prev) {
-          const rect = prev.getBoundingClientRect();
-          // Trigger when user has scrolled past 60% of the preceding section
-          if (-rect.top > rect.height * 0.60) {
-            target.classList.add('active');
-
-            // Force load all lazy images in the target section immediately
-            const lazyImagesInSection = target.querySelectorAll('.gallery-image[data-src]');
-            lazyImagesInSection.forEach(img => {
-              img.src = img.dataset.src;
-              img.removeAttribute('data-src');
-            });
-          }
-        }
-      }
-    });
-  };
-  window.addEventListener('scroll', handleRevealOnScroll, { passive: true });
-  handleRevealOnScroll(); // Initial call to catch refresh position
 
 
   // --- 8. Intersection Observer for ScrollSpy ---
