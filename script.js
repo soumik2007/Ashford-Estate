@@ -164,6 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const galleryImages = document.querySelectorAll('.gallery-image');
   galleryImages.forEach(img => {
     // If the image failed before the script registered
     if (img.complete && img.naturalWidth === 0) {
