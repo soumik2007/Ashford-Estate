@@ -433,9 +433,6 @@ const initAshfordEstate = () => {
     );
 
     Promise.all([windowLoadPromise, fontsReadyPromise, allImagesPromise]).then(hidePreloader);
-
-    // Safety fallback so a stalled third-party/CDN request never locks the screen
-    setTimeout(hidePreloader, 15000);
   }
 };
 
