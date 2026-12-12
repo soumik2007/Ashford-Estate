@@ -147,12 +147,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  // --- 5. Skeleton Loader Handler ---
+  // --- 5. Skeleton Loader Handler & Progressive Hero Upgrade ---
   const galleryImages = document.querySelectorAll('.gallery-image');
   
   galleryImages.forEach(img => {
+    const skeletonContainer = img.closest('.card-image-wrapper, .focal-image-wrapper, .slider-image-wrapper');
     const handleImageLoad = () => {
-      const skeletonContainer = img.closest('.skeleton');
       if (skeletonContainer) {
         skeletonContainer.classList.remove('skeleton');
       }
@@ -162,9 +162,31 @@ document.addEventListener('DOMContentLoaded', () => {
     if (img.complete && img.naturalWidth !== 0) {
       handleImageLoad();
     } else {
-      img.addEventListener('load', handleImageLoad);
+      if (skeletonContainer) {
+        skeletonContainer.classList.add('skeleton');
+      }
+      img.addEventListener('load', handleImageLoad, { once: true });
     }
   });
+
+  // Upgrade static hero image to animated WebP in the background after initial load
+  const heroBg = document.querySelector('.hero-bg[data-animated-src]');
+  if (heroBg) {
+    const upgradeHeroImage = () => {
+      const animatedSrc = heroBg.getAttribute('data-animated-src');
+      if (!animatedSrc) return;
+      const animatedImg = new Image();
+      animatedImg.onload = () => {
+        heroBg.src = animatedSrc;
+      };
+      animatedImg.src = animatedSrc;
+    };
+    if (document.readyState === 'complete') {
+      upgradeHeroImage();
+    } else {
+      window.addEventListener('load', upgradeHeroImage, { once: true });
+    }
+  }
 
 
   // --- 6. Broken Image Fallback Listener ---
@@ -416,41 +438,54 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- 11. Preloader Dismissal ---
   const preloader = document.getElementById('preloader');
   if (preloader) {
-    // Check if the preloader has already run in the current session
-    if (sessionStorage.getItem('preloader-shown') === 'true') {
+    let alreadyShown = false;
+    try {
+      alreadyShown = sessionStorage.getItem('preloader-shown') === 'true';
+    } catch (e) {}
+
+    if (alreadyShown) {
       preloader.classList.add('fade-out');
       preloader.style.display = 'none';
+      document.body.style.overflowY = '';
     } else {
       const startTime = Date.now();
-      const minDisplayTime = 2000; // minimum display duration (2.0s)
+      const minDisplayTime = 800; // minimum display duration (0.8s)
+      let dismissed = false;
+
+      const hidePreloader = () => {
+        if (dismissed) return;
+        dismissed = true;
+        preloader.classList.add('fade-out');
+        document.body.style.overflowY = '';
+        try {
+          sessionStorage.setItem('preloader-shown', 'true');
+        } catch (e) {}
+        preloader.addEventListener('transitionend', () => {
+          preloader.style.display = 'none';
+        }, { once: true });
+        setTimeout(() => {
+          preloader.style.display = 'none';
+        }, 1300);
+      };
 
       const dismissPreloader = () => {
         const elapsedTime = Date.now() - startTime;
         const remainingTime = Math.max(0, minDisplayTime - elapsedTime);
-
-        setTimeout(() => {
-          if (!preloader.classList.contains('fade-out')) {
-            preloader.classList.add('fade-out');
-            document.body.style.overflowY = '';
-            sessionStorage.setItem('preloader-shown', 'true');
-          }
-        }, remainingTime);
+        setTimeout(hidePreloader, remainingTime);
       };
 
       // Disable scrolling during load
       document.body.style.overflowY = 'hidden';
 
-      // Dismiss when everything is fully loaded (images, fonts, stylesheets)
-      window.addEventListener('load', dismissPreloader);
+      // Dismiss when everything is fully loaded (or immediately if already complete)
+      if (document.readyState === 'complete') {
+        dismissPreloader();
+      } else {
+        window.addEventListener('load', dismissPreloader, { once: true });
+      }
 
-      // Fail-safe: dismiss after 4 seconds in case some resources are slow
-      setTimeout(() => {
-        if (!preloader.classList.contains('fade-out')) {
-          preloader.classList.add('fade-out');
-          document.body.style.overflowY = '';
-          sessionStorage.setItem('preloader-shown', 'true');
-        }
-      }, 4000);
+      // Fail-safe: dismiss after 3 seconds in case some resources are slow
+      setTimeout(hidePreloader, 3000);
     }
   }
 });
