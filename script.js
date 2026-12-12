@@ -147,71 +147,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  // --- 5. Skeleton Loader & Full-Asset Preload Pipeline ---
+  // --- 5. Broken Image Fallback Listener ---
   const galleryImages = document.querySelectorAll('.gallery-image');
 
-  galleryImages.forEach(img => {
-    const skeletonContainer = img.closest('.card-image-wrapper, .focal-image-wrapper, .slider-image-wrapper');
-    const handleImageLoad = () => {
-      if (skeletonContainer) {
-        skeletonContainer.classList.remove('skeleton');
-      }
-    };
-
-    if (img.complete && img.naturalWidth !== 0) {
-      handleImageLoad();
-    } else {
-      if (skeletonContainer) {
-        skeletonContainer.classList.add('skeleton');
-      }
-      img.addEventListener('load', handleImageLoad, { once: true });
-    }
-  });
-
-  const waitForImage = (img) => new Promise((resolve) => {
-    if (img.complete) {
-      resolve();
-      return;
-    }
-    const done = () => resolve();
-    img.addEventListener('load', done, { once: true });
-    img.addEventListener('error', done, { once: true });
-  });
-
-  // Load hero animation first, then all remaining images in batches
-  const loadAllAssets = async () => {
-    const heroImg = document.querySelector('.hero-bg');
-    if (heroImg) {
-      await waitForImage(heroImg);
-    }
-
-    const remaining = Array.from(galleryImages).filter(img => img !== heroImg && !img.complete);
-    const concurrency = 4;
-    let index = 0;
-
-    const worker = async () => {
-      while (index < remaining.length) {
-        const img = remaining[index++];
-        img.loading = 'eager';
-        await waitForImage(img);
-      }
-    };
-
-    const workers = [];
-    for (let i = 0; i < Math.min(concurrency, remaining.length); i++) {
-      workers.push(worker());
-    }
-    await Promise.all(workers);
-  };
-
-
-  // --- 6. Broken Image Fallback Listener ---
   const handleImageError = (img) => {
-    const parentContainer = img.closest('.skeleton') || img.parentElement;
-    if (parentContainer) {
-      parentContainer.classList.remove('skeleton');
-    }
-
     const fallback = document.createElement('div');
     fallback.className = 'image-fallback';
     const areaName = img.getAttribute('data-area') || 'Luxury Architecture';
@@ -451,11 +390,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- 11. Preloader Dismissal (waits until ALL webpage files finish loading) ---
+  // --- 10. Preloader Dismissal (appears first, vanishes only when ALL files finish loading) ---
   const preloader = document.getElementById('preloader');
   if (preloader) {
-    const startTime = Date.now();
-    const minDisplayTime = 600;
     let dismissed = false;
 
     const hidePreloader = () => {
@@ -471,7 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 1300);
     };
 
-    // Disable scrolling during load
+    // Disable scrolling while loading
     document.body.style.overflowY = 'hidden';
 
     const windowLoadPromise = new Promise((resolve) => {
@@ -484,16 +421,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fontsReadyPromise = document.fonts ? document.fonts.ready : Promise.resolve();
 
-    Promise.all([loadAllAssets(), windowLoadPromise, fontsReadyPromise]).then(() => {
-      const elapsed = Date.now() - startTime;
-      const remaining = Math.max(0, minDisplayTime - elapsed);
-      setTimeout(hidePreloader, remaining);
-    });
+    const allImagesPromise = Promise.all(
+      Array.from(document.images).map((img) => new Promise((resolve) => {
+        if (img.complete) {
+          resolve();
+          return;
+        }
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      }))
+    );
 
-    // Emergency fail-safe (30s) in case a third-party resource stalls indefinitely
-    setTimeout(hidePreloader, 30000);
-  } else {
-    loadAllAssets();
+    Promise.all([windowLoadPromise, fontsReadyPromise, allImagesPromise]).then(hidePreloader);
   }
 });
 
