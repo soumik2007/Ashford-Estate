@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  // --- 5. Skeleton Loader Handler & Progressive Hero Upgrade ---
+  // --- 5. Skeleton Loader & Two-Stage Priority Asset Loader ---
   const galleryImages = document.querySelectorAll('.gallery-image');
   
   galleryImages.forEach(img => {
@@ -169,23 +169,66 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Upgrade static hero image to animated WebP in the background after initial load
-  const heroBg = document.querySelector('.hero-bg[data-animated-src]');
-  if (heroBg) {
-    const upgradeHeroImage = () => {
-      const animatedSrc = heroBg.getAttribute('data-animated-src');
-      if (!animatedSrc) return;
-      const animatedImg = new Image();
-      animatedImg.onload = () => {
-        heroBg.src = animatedSrc;
-      };
-      animatedImg.src = animatedSrc;
+  // Stage 2: Preload remaining lazy images in DOM order (3 concurrent) after hero is ready
+  const preloadRemainingImages = () => {
+    const queue = Array.from(galleryImages).filter(
+      img => !img.classList.contains('hero-bg') && !(img.complete && img.naturalWidth !== 0)
+    );
+    let index = 0;
+    const concurrency = 3;
+
+    const loadNext = () => {
+      if (index >= queue.length) return;
+      const img = queue[index++];
+
+      if (img.complete && img.naturalWidth !== 0) {
+        loadNext();
+        return;
+      }
+
+      const onDone = () => loadNext();
+      img.addEventListener('load', onDone, { once: true });
+      img.addEventListener('error', onDone, { once: true });
+      img.loading = 'eager';
     };
-    if (document.readyState === 'complete') {
-      upgradeHeroImage();
-    } else {
-      window.addEventListener('load', upgradeHeroImage, { once: true });
+
+    for (let i = 0; i < Math.min(concurrency, queue.length); i++) {
+      loadNext();
     }
+  };
+
+  // Stage 1: Load animated hero WebP exclusively first, then start Stage 2
+  const heroBg = document.querySelector('.hero-bg[data-animated-src]');
+  const startAssetPipeline = () => {
+    if (!heroBg) {
+      preloadRemainingImages();
+      return;
+    }
+
+    const animatedSrc = heroBg.getAttribute('data-animated-src');
+    if (!animatedSrc) {
+      preloadRemainingImages();
+      return;
+    }
+
+    const animatedImg = new Image();
+    if ('fetchPriority' in animatedImg) {
+      animatedImg.fetchPriority = 'high';
+    }
+    animatedImg.onload = () => {
+      heroBg.src = animatedSrc;
+      preloadRemainingImages();
+    };
+    animatedImg.onerror = () => {
+      preloadRemainingImages();
+    };
+    animatedImg.src = animatedSrc;
+  };
+
+  if (document.readyState === 'complete') {
+    startAssetPipeline();
+  } else {
+    window.addEventListener('load', startAssetPipeline, { once: true });
   }
 
 
