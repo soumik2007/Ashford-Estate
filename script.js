@@ -147,9 +147,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
-  // --- 5. Skeleton Loader & Two-Stage Priority Asset Loader ---
+  // --- 5. Skeleton Loader & Full-Asset Preload Pipeline ---
   const galleryImages = document.querySelectorAll('.gallery-image');
-  
+
   galleryImages.forEach(img => {
     const skeletonContainer = img.closest('.card-image-wrapper, .focal-image-wrapper, .slider-image-wrapper');
     const handleImageLoad = () => {
@@ -158,7 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
 
-    // If image is already loaded (from cache)
     if (img.complete && img.naturalWidth !== 0) {
       handleImageLoad();
     } else {
@@ -169,67 +168,41 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Stage 2: Preload remaining lazy images in DOM order (3 concurrent) after hero is ready
-  const preloadRemainingImages = () => {
-    const queue = Array.from(galleryImages).filter(
-      img => !img.classList.contains('hero-bg') && !(img.complete && img.naturalWidth !== 0)
-    );
+  const waitForImage = (img) => new Promise((resolve) => {
+    if (img.complete) {
+      resolve();
+      return;
+    }
+    const done = () => resolve();
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', done, { once: true });
+  });
+
+  // Load hero animation first, then all remaining images in batches
+  const loadAllAssets = async () => {
+    const heroImg = document.querySelector('.hero-bg');
+    if (heroImg) {
+      await waitForImage(heroImg);
+    }
+
+    const remaining = Array.from(galleryImages).filter(img => img !== heroImg && !img.complete);
+    const concurrency = 4;
     let index = 0;
-    const concurrency = 3;
 
-    const loadNext = () => {
-      if (index >= queue.length) return;
-      const img = queue[index++];
-
-      if (img.complete && img.naturalWidth !== 0) {
-        loadNext();
-        return;
+    const worker = async () => {
+      while (index < remaining.length) {
+        const img = remaining[index++];
+        img.loading = 'eager';
+        await waitForImage(img);
       }
-
-      const onDone = () => loadNext();
-      img.addEventListener('load', onDone, { once: true });
-      img.addEventListener('error', onDone, { once: true });
-      img.loading = 'eager';
     };
 
-    for (let i = 0; i < Math.min(concurrency, queue.length); i++) {
-      loadNext();
+    const workers = [];
+    for (let i = 0; i < Math.min(concurrency, remaining.length); i++) {
+      workers.push(worker());
     }
+    await Promise.all(workers);
   };
-
-  // Stage 1: Load animated hero WebP exclusively first, then start Stage 2
-  const heroBg = document.querySelector('.hero-bg[data-animated-src]');
-  const startAssetPipeline = () => {
-    if (!heroBg) {
-      preloadRemainingImages();
-      return;
-    }
-
-    const animatedSrc = heroBg.getAttribute('data-animated-src');
-    if (!animatedSrc) {
-      preloadRemainingImages();
-      return;
-    }
-
-    const animatedImg = new Image();
-    if ('fetchPriority' in animatedImg) {
-      animatedImg.fetchPriority = 'high';
-    }
-    animatedImg.onload = () => {
-      heroBg.src = animatedSrc;
-      preloadRemainingImages();
-    };
-    animatedImg.onerror = () => {
-      preloadRemainingImages();
-    };
-    animatedImg.src = animatedSrc;
-  };
-
-  if (document.readyState === 'complete') {
-    startAssetPipeline();
-  } else {
-    window.addEventListener('load', startAssetPipeline, { once: true });
-  }
 
 
   // --- 6. Broken Image Fallback Listener ---
@@ -478,58 +451,49 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- 11. Preloader Dismissal ---
+  // --- 11. Preloader Dismissal (waits until ALL webpage files finish loading) ---
   const preloader = document.getElementById('preloader');
   if (preloader) {
-    let alreadyShown = false;
-    try {
-      alreadyShown = sessionStorage.getItem('preloader-shown') === 'true';
-    } catch (e) {}
+    const startTime = Date.now();
+    const minDisplayTime = 600;
+    let dismissed = false;
 
-    if (alreadyShown) {
+    const hidePreloader = () => {
+      if (dismissed) return;
+      dismissed = true;
       preloader.classList.add('fade-out');
-      preloader.style.display = 'none';
       document.body.style.overflowY = '';
-    } else {
-      const startTime = Date.now();
-      const minDisplayTime = 800; // minimum display duration (0.8s)
-      let dismissed = false;
+      preloader.addEventListener('transitionend', () => {
+        preloader.style.display = 'none';
+      }, { once: true });
+      setTimeout(() => {
+        preloader.style.display = 'none';
+      }, 1300);
+    };
 
-      const hidePreloader = () => {
-        if (dismissed) return;
-        dismissed = true;
-        preloader.classList.add('fade-out');
-        document.body.style.overflowY = '';
-        try {
-          sessionStorage.setItem('preloader-shown', 'true');
-        } catch (e) {}
-        preloader.addEventListener('transitionend', () => {
-          preloader.style.display = 'none';
-        }, { once: true });
-        setTimeout(() => {
-          preloader.style.display = 'none';
-        }, 1300);
-      };
+    // Disable scrolling during load
+    document.body.style.overflowY = 'hidden';
 
-      const dismissPreloader = () => {
-        const elapsedTime = Date.now() - startTime;
-        const remainingTime = Math.max(0, minDisplayTime - elapsedTime);
-        setTimeout(hidePreloader, remainingTime);
-      };
-
-      // Disable scrolling during load
-      document.body.style.overflowY = 'hidden';
-
-      // Dismiss when everything is fully loaded (or immediately if already complete)
+    const windowLoadPromise = new Promise((resolve) => {
       if (document.readyState === 'complete') {
-        dismissPreloader();
+        resolve();
       } else {
-        window.addEventListener('load', dismissPreloader, { once: true });
+        window.addEventListener('load', resolve, { once: true });
       }
+    });
 
-      // Fail-safe: dismiss after 3 seconds in case some resources are slow
-      setTimeout(hidePreloader, 3000);
-    }
+    const fontsReadyPromise = document.fonts ? document.fonts.ready : Promise.resolve();
+
+    Promise.all([loadAllAssets(), windowLoadPromise, fontsReadyPromise]).then(() => {
+      const elapsed = Date.now() - startTime;
+      const remaining = Math.max(0, minDisplayTime - elapsed);
+      setTimeout(hidePreloader, remaining);
+    });
+
+    // Emergency fail-safe (30s) in case a third-party resource stalls indefinitely
+    setTimeout(hidePreloader, 30000);
+  } else {
+    loadAllAssets();
   }
 });
 
