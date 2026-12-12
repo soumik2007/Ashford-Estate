@@ -1,0 +1,26 @@
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/style.css
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/script.js
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/*.webp
+  Cache-Control: public, max-age=2592000, immutable
+
+/house/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/Interior/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/bed*/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/before*/*
+  Cache-Control: public, max-age=2592000, immutable
