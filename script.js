@@ -3,7 +3,7 @@
  * Theme: Premium Luxury UI/UX Interactions
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+const initAshfordEstate = () => {
   // --- 1. Mobile Navigation Menu Toggle ---
   const navToggle = document.querySelector('.nav-toggle');
   const navMenu = document.querySelector('.nav-menu');
@@ -433,6 +433,15 @@ document.addEventListener('DOMContentLoaded', () => {
     );
 
     Promise.all([windowLoadPromise, fontsReadyPromise, allImagesPromise]).then(hidePreloader);
+
+    // Safety fallback so a stalled third-party/CDN request never locks the screen
+    setTimeout(hidePreloader, 15000);
   }
-});
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAshfordEstate);
+} else {
+  initAshfordEstate();
+}
 
